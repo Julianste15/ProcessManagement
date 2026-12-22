@@ -563,10 +563,55 @@ infrastructure/
 # Run unit tests
 mvn test
 
-# Run tests for a specific service
+# Run unit tests and generate the JaCoCo coverage report
 cd [service-name]
-mvn test
+mvn verify
 ```
+
+### Unit and integration tests
+
+Each business module keeps fast unit tests (Mockito, MockMvc standalone) next
+to the production code. The critical flows are additionally covered by
+integration tests that run against **real PostgreSQL and RabbitMQ** instances
+started with Testcontainers, with a real Spring context and `@ServiceConnection`
+wiring. External HTTP dependencies are replaced by a lightweight local stub
+(`com.sun.net.httpserver.HttpServer`) configured through discovery or OpenFeign
+properties, so no WireMock or running Eureka is needed.
+
+| Module | Integration test | What it proves |
+|---|---|---|
+| `user-service` | `UserRegistrationIntegrationTest` | A teacher can register and later validate credentials against PostgreSQL. |
+| `format-a-service` | `FormatoAFlowIntegrationTest` | A teacher submits a Formato A (200, `FORMATO_A_EN_EVALUACION`), the coordinator approves it (`FORMATO_A_ACEPTADO`) and the state is persisted; a student cannot approve their own project (403). |
+| `anteproject-service` | `AnteprojectFlowIntegrationTest` | Create, submit document and assign two evaluators by the department head; the anteproject ends `UNDER_EVALUATION` and the assignment request reaches `evaluation-service` (HTTP stub). |
+| `evaluation-service` | `EvaluationAssignmentIntegrationTest` | The department head assignment persists one `EvaluationAssignment` and two `Evaluation` rows; a teacher without the department-head role gets 403 and nothing is stored. |
+
+Integration tests are named `*IntegrationTest` so Surefire runs them during
+`mvn verify`, which requires a running Docker daemon (Testcontainers). Pull
+requests run them in GitHub Actions, where Docker is available.
+
+### Code coverage
+
+All nine modules apply the JaCoCo Maven plugin: the agent is prepared for the
+test phase and the HTML/CSV report is written to
+`target/site/jacoco/` during `verify`. The CI workflow publishes each module's
+report as the `jacoco-<module>` artifact, so coverage can be reviewed from the
+Actions run page. No coverage threshold is enforced yet; the current line
+coverage (measured locally after issue #41) is:
+
+| Module | Line coverage | Notes |
+|---|---|---|
+| `gateway-service` | 95% | Routing and security filters fully tested |
+| `auth-service` | 81% | JWT, password policy, sessions and controller covered |
+| `format-a-service` | 77% | Unit tests + end-to-end integration test |
+| `anteproject-service` | 69% | Hexagonal domain, services and integration test |
+| `user-service` | 49% | Registration/login covered against PostgreSQL |
+| `notification-service` | 48% | Factory, templates and service orchestration |
+| `evaluation-service` | 39% | Assignment flow covered; remaining CRUD pending |
+| `discovery-service` | 33% | Thin Eureka server, 3 executable lines |
+| `presentation` | 2% | Legacy Swing client, tests cover only the transport layer |
+
+The next testing efforts should target `evaluation-service`,
+`notification-service` and the `presentation` client.
 
 ### Encoding check
 
@@ -620,15 +665,15 @@ Once microservices are started, you can access the Swagger UI interface to explo
 - [x] API Documentation with Swagger/OpenAPI (Implemented in format-a-service)
 - [x] Containerization with Docker (All services)
 - [x] GitHub Actions CI: Java 17/Maven verify, Docker build and secret scanning ([#40](https://github.com/Julianste15/ProcessManagement/issues/40))
+- [x] Integration tests with Testcontainers (PostgreSQL + RabbitMQ) and JaCoCo coverage reports ([#41](https://github.com/Julianste15/ProcessManagement/issues/41))
 - [x] Idempotent demo seed script with production guard ([#45](https://github.com/Julianste15/ProcessManagement/issues/45))
 - [x] Implementation of design patterns (6 patterns implemented)
 - [x] Hexagonal Architecture (anteproject-service)
 
 ### In Progress 🚧
-- [ ] Integration tests implementation
+- [ ] Real resilience: HTTP timeouts, circuit breakers and fallbacks ([#56](https://github.com/Julianste15/ProcessManagement/issues/56))
 
 ### Planned 📋
-- [ ] Real resilience: HTTP timeouts, circuit breakers and fallbacks ([#56](https://github.com/Julianste15/ProcessManagement/issues/56))
 - [ ] Metrics and monitoring with Prometheus and Grafana
 - [ ] Orchestration with Kubernetes
 - [ ] Continuous deployment to a shared environment (CI is already in place)
