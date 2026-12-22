@@ -8,5 +8,8 @@
 useDefault = true
 
 [allowlist]
-description = "JWT falso de CorsConfigurationTest (solo el valor exacto)"
-regexes = ['''test-secret-key-0123456789abcdef0123456789''']
+description = "Valores falsos usados solo en tests y en el build de CI"
+regexes = [
+  '''test-secret-key-0123456789abcdef0123456789''',
+  '''dummy-for-ci-build-only''',
+]

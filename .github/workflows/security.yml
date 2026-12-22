@@ -2,16 +2,22 @@ name: Security
 
 on:
   push:
-    branches: [main]
+    branches: [main, develop]
   pull_request:
+    branches: [main, develop]
 
 permissions:
   contents: read
 
+concurrency:
+  group: security-${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
 jobs:
   secret-scan:
-    name: Scan for committed secrets
+    name: secret-scan
     runs-on: ubuntu-latest
+    timeout-minutes: 10
     steps:
       - name: Checkout
         uses: actions/checkout@v4
@@ -22,7 +28,7 @@ jobs:
           tar -xzf gitleaks.tar.gz gitleaks
           sudo install gitleaks /usr/local/bin/gitleaks
 
-      # Escanea el árbol actual (no el historial): el historial contiene
-      # placeholders antiguos, pero el árbol actual ya no.
+      # Escanea el arbol actual (no el historial): el historial contiene
+      # placeholders antiguos, pero el arbol actual ya no.
       - name: Scan working tree
         run: gitleaks detect --source . --no-git --redact --verbose --config .gitleaks.toml

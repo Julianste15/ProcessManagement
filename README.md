@@ -10,6 +10,10 @@
 
 <div align="center">
 
+[![CI](https://github.com/Julianste15/ProcessManagement/actions/workflows/ci.yml/badge.svg?branch=develop)](https://github.com/Julianste15/ProcessManagement/actions/workflows/ci.yml)
+[![Docker](https://github.com/Julianste15/ProcessManagement/actions/workflows/docker.yml/badge.svg?branch=develop)](https://github.com/Julianste15/ProcessManagement/actions/workflows/docker.yml)
+[![Security](https://github.com/Julianste15/ProcessManagement/actions/workflows/security.yml/badge.svg?branch=develop)](https://github.com/Julianste15/ProcessManagement/actions/workflows/security.yml)
+
 ![Java](https://img.shields.io/badge/Java-17-orange?style=for-the-badge&logo=java)
 ![Spring Boot](https://img.shields.io/badge/Spring%20Boot-3.2.0-brightgreen?style=for-the-badge&logo=spring)
 ![PostgreSQL](https://img.shields.io/badge/PostgreSQL-Database-blue?style=for-the-badge&logo=postgresql)
@@ -578,6 +582,21 @@ characters (`U+FFFD`) or shows mojibake sequences. All Maven modules declare
 `project.build.sourceEncoding=UTF-8`, so accents compile and compare the same on
 every machine.
 
+### Continuous integration
+
+Three GitHub Actions workflows run on every pull request and on pushes to
+`main` and `develop`:
+
+| Workflow | Check name | What it does |
+|---|---|---|
+| `CI` | `build` | Java 17 (Temurin) + Maven cache and `mvn -B verify` for each of the 9 modules. |
+| `Docker` | `docker-build` | Builds every service image with `docker compose build` and validates the optional seed profile. |
+| `Security` | `secret-scan` | Runs `gitleaks` over the current tree with the repository allowlist. |
+
+The status badges at the top of this README point to the `develop` branch. The
+three checks (`build`, `docker-build`, `secret-scan`) are required on the
+protected branches, so a red test or a broken image blocks the merge.
+
 ---
 
 ## API Documentation
@@ -600,6 +619,7 @@ Once microservices are started, you can access the Swagger UI interface to explo
 ### Completed ✅
 - [x] API Documentation with Swagger/OpenAPI (Implemented in format-a-service)
 - [x] Containerization with Docker (All services)
+- [x] GitHub Actions CI: Java 17/Maven verify, Docker build and secret scanning ([#40](https://github.com/Julianste15/ProcessManagement/issues/40))
 - [x] Idempotent demo seed script with production guard ([#45](https://github.com/Julianste15/ProcessManagement/issues/45))
 - [x] Implementation of design patterns (6 patterns implemented)
 - [x] Hexagonal Architecture (anteproject-service)
@@ -611,7 +631,7 @@ Once microservices are started, you can access the Swagger UI interface to explo
 - [ ] Real resilience: HTTP timeouts, circuit breakers and fallbacks ([#56](https://github.com/Julianste15/ProcessManagement/issues/56))
 - [ ] Metrics and monitoring with Prometheus and Grafana
 - [ ] Orchestration with Kubernetes
-- [ ] CI/CD with GitHub Actions
+- [ ] Continuous deployment to a shared environment (CI is already in place)
 
 ---
 
